@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Student Manager</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; }
+        input { margin: 5px; padding: 8px; display: block; width: 200px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #f4f4f4; }
+        .btn-del { color: red; cursor: pointer; border: none; background: none; }
+        .btn-edit { color: blue; cursor: pointer; border: none; background: none; }
+    </style>
+</head>
+<body>
+
+    <h2>Student Management System</h2>
+    
+    <input type="hidden" id="studentId">
+    
+    <input id="fName" placeholder="First Name">
+    <input id="lName" placeholder="Last Name">
+    <input id="email" placeholder="Email">
+    <input id="dob" type="date" title="Date of Birth">
+    <input id="course" placeholder="Course">
+    <input id="enrollDate" type="date" title="Enrollment Date">
+    <input id="gpa" type="number" step="0.1" placeholder="GPA">
+    
+    <button id="saveBtn" onclick="saveStudent()">Add Student</button>
+    <button onclick="resetForm()">Clear</button>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th><th>Name</th><th>Email</th><th>Course</th><th>GPA</th><th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="studentTable"></tbody>
+    </table>
+
+    <script>
+        const API_URL = '/api/students';
+
+        async function loadStudents() {
+            const res = await fetch(API_URL);
+            const data = await res.json();
+            const table = document.getElementById('studentTable');
+            table.innerHTML = data.map(s => `
+                <tr>
+                    <td>${s.id}</td>
+                    <td>${s.firstName} ${s.lastName}</td>
+                    <td>${s.email}</td>
+                    <td>${s.course}</td>
+                    <td>${s.gpa}</td>
+                    <td>
+                        <button class="btn-edit" onclick="prepareUpdate(${s.id})">Edit</button> | 
+                        <button class="btn-del" onclick="deleteStudent(${s.id})">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function saveStudent() {
+            const id = document.getElementById('studentId').value;
+            const student = {
+                firstName: document.getElementById('fName').value,
+                lastName: document.getElementById('lName').value,
+                email: document.getElementById('email').value,
+                dateOfBirth: document.getElementById('dob').value,
+                course: document.getElementById('course').value,
+                enrollmentDate: document.getElementById('enrollDate').value,
+                gpa: document.getElementById('gpa').value
+            };
+
+            // Logic: If ID exists, it's a PATCH (Update), otherwise it's a POST (Create)
+            const method = id ? 'PATCH' : 'POST';
+            const url = id ? `${API_URL}/${id}` : API_URL;
+
+            await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(student)
+            });
+
+            resetForm();
+            loadStudents();
+        }
+
+        async function deleteStudent(id) {
+            if (confirm('Are you sure?')) {
+                await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                loadStudents();
+            }
+        }
+
+        async function prepareUpdate(id) {
+            // 1. Fetch single student data
+            const res = await fetch(`${API_URL}/${id}`);
+            const s = await res.json();
+
+            // 2. Fill the form
+            document.getElementById('studentId').value = s.id;
+            document.getElementById('fName').value = s.firstName;
+            document.getElementById('lName').value = s.lastName;
+            document.getElementById('email').value = s.email;
+            document.getElementById('dob').value = s.dateOfBirth;
+            document.getElementById('course').value = s.course;
+            document.getElementById('enrollDate').value = s.enrollmentDate;
+            document.getElementById('gpa').value = s.gpa;
+
+            // 3. Change button text
+            document.getElementById('saveBtn').innerText = "Update Student";
+        }
+
+        function resetForm() {
+            document.getElementById('studentId').value = '';
+            document.querySelectorAll('input').forEach(i => i.value = '');
+            document.getElementById('saveBtn').innerText = "Add Student";
+        }
+
+        loadStudents();
+    </script>
+</body>
+</html>
